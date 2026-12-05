@@ -1,0 +1,11 @@
+{
+  "id": "fabric",
+  "repository": "pillars-infra/advanced-fabrics-core",
+  "releaseTag": "api-v0.1.0-candidate.1",
+  "sourceCommit": "0b01baa149bd5b134498314c6c877ed9a7e14c78",
+  "manifestSHA256": "bcfcce44cf949b503aae001265f67eb3d8759bdc922f62a3f5070c793b49462a",
+  "cli": "fabricctl",
+  "schemaPath": "api/openapi.yaml",
+  "artifactHubAPI": null,
+  "crateManifest": "api-service/Cargo.toml"
+}
