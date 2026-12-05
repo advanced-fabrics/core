@@ -54,6 +54,23 @@ class OwnerCLI(unittest.TestCase):
             cli.run(self.args('validity','fabric','--seconds','180'))
         self.assertFalse(any('patch' in a for a in self.calls))
 
+    def test_option_and_path_names_never_connect(self):
+        cases = [('namespace', self.args('status')), ('service', self.args('status')), ('instance', self.args('validity','fabric','--seconds','180')), ('name', self.args('snapshot','Node','worker')), ('subject_namespace', self.args('snapshot','Service','web','--subject-namespace','apps'))]
+        for field, a in cases:
+            original = getattr(a, field)
+            for value in ('--context=foreign', '--kubeconfig=/tmp/foreign', '../other', 'a/b', '.', 'Upper', 'a'*64):
+                setattr(a, field, value)
+                with self.subTest(field=field,value=value), patch.object(cli.subprocess,'run') as invoke, self.assertRaises(ValueError):
+                    cli.run(a)
+                invoke.assert_not_called()
+            setattr(a, field, original)
+
+    def test_node_subdomain_and_numeric_service_are_safe(self):
+        with patch.object(cli.subprocess,'run',side_effect=self.kube):
+            cli.run(self.args('snapshot','Node','worker.example'))
+            cli.run(self.args('snapshot','Service','1web','--subject-namespace','apps'))
+        self.assertTrue(all('--kubeconfig=owner' in c and '--context=customer' in c for c in self.calls))
+
     def test_invalid_commands_never_connect(self):
         for args in [('snapshot','Service','web'),('validity','fabric','--seconds','29'),('validity','fabric','--seconds','180','--apply')]:
             with patch.object(cli.subprocess,'run') as call, self.assertRaises(ValueError):

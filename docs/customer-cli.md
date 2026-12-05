@@ -53,3 +53,8 @@ server defaults downward-API fieldRef.apiVersion to v1. Declare that field
 explicitly in the runtime chart so create-then-SSA delivery does not conflict
 with the creator's defaulted ownership. New namespaces must be bootstrapped
 explicitly by the customer installation flow.
+
+Resource names and namespaces are validated as Kubernetes DNS names before any
+subprocess runs. Option-like names and path traversal are rejected; explicit
+kubeconfig/context values use equals-form kubectl flags to preserve their value
+boundaries. Numeric-leading Service labels are passed to server validation.

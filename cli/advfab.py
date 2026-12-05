@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from urllib.parse import quote
@@ -36,7 +37,24 @@ def parser():
     return p
 
 
+def dns_name(value, field, subdomain=False):
+    maximum = 253 if subdomain else 63
+    if not isinstance(value, str) or not 1 <= len(value) <= maximum:
+        raise ValueError(field + ' must be a Kubernetes DNS name')
+    labels = value.split('.') if subdomain else [value]
+    if any(len(label) > 63 or not re.fullmatch(r'[a-z0-9](?:[-a-z0-9]*[a-z0-9])?', label) for label in labels):
+        raise ValueError(field + ' must be a Kubernetes DNS name')
+
+
 def run(a):
+    dns_name(a.namespace, 'namespace')
+    dns_name(a.service, 'Observation API Service name')
+    if a.command == 'snapshot':
+        dns_name(a.name, 'subject name', subdomain=a.kind == 'Node')
+        if a.kind == 'Service' and a.subject_namespace:
+            dns_name(a.subject_namespace, 'subject namespace')
+    if a.command == 'validity':
+        dns_name(a.instance, 'instance name', subdomain=True)
     if not 1 <= a.port <= 65535:
         raise ValueError('port must be between 1 and 65535')
     if a.command == 'snapshot' and a.kind == 'Service' and not a.subject_namespace:
@@ -47,7 +65,7 @@ def run(a):
         if a.apply and (not a.expected_cluster_uid or not a.expected_instance_uid):
             raise ValueError('--apply requires --expected-cluster-uid and --expected-instance-uid')
     def kube(*args):
-        r = subprocess.run(['kubectl', '--kubeconfig', a.kubeconfig, '--context', a.context, '--request-timeout=20s', *args], capture_output=True, text=True, timeout=30)
+        r = subprocess.run(['kubectl', '--kubeconfig=' + a.kubeconfig, '--context=' + a.context, '--request-timeout=20s', *args], capture_output=True, text=True, timeout=30)
         if r.returncode:
             raise ValueError(r.stderr.strip() or 'kubectl failed')
         return json.loads(r.stdout)
