@@ -39,6 +39,20 @@ jobs:
           digest=$(printf '%s\n' "$output" | awk '$1 == "Digest:" {print $2}')
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Install pinned ORAS
+        run: |
+          curl --fail --silent --show-error --location https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/oras.tar.gz"
+          echo "d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1  $RUNNER_TEMP/oras.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/oras.tar.gz" -C "$RUNNER_TEMP" oras
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Publish matching Artifact Hub repository metadata
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GITHUB_TOKEN" | oras login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          oras push "${{ steps.registry.outputs.charts }}/advanced-fabric:artifacthub.io" \
+            --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
+            artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           registry: ghcr.io
