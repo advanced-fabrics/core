@@ -1,0 +1,38 @@
+{
+  "contractOperations": [
+    "GET /v1/status",
+    "GET /v1/relationships",
+    "GET /v1/episodes",
+    "GET /v1/subjects",
+    "GET /v1/snapshots/{kind}/{name}",
+    "POST /v1/plans",
+    "POST /v1/operations",
+    "GET /v1/operations/{id}"
+  ],
+  "implementedOperations": [
+    "GET /v1/status",
+    "GET /v1/relationships",
+    "GET /v1/episodes",
+    "GET /v1/subjects",
+    "GET /v1/snapshots/{kind}/{name}",
+    "POST /v1/plans",
+    "POST /v1/operations",
+    "GET /v1/operations/{id}"
+  ],
+  "businessLifecycleCoverage": [
+    "status",
+    "plan server dry-run with unchanged RV",
+    "safe write",
+    "stale ETag refusal",
+    "idempotency replay after process restart",
+    "restore original desired configuration"
+  ],
+  "businessWriteTested": [
+    "freshness.set"
+  ],
+  "generativeContractTests": "not yet run for this product; do not infer from unit tests or PublicEdge QA",
+  "keployProductTLSReplay": "not verified; isolated plaintext toolchain proof is separate",
+  "controllerConsumptionObserver": "not implemented; observed revision/state null, verification not_run",
+  "callerAuthorization": "single-tenant operator bearer token only; no reader/operator split, OIDC or per-caller RBAC",
+  "browserAcceptance": "real profiles docs/schema/unauthorized401 and synthetic profiles authenticated status200; no browser mutation or fuzz"
+}
