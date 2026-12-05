@@ -1,14 +1,14 @@
-{{- if and .Values.advancedFabric.enabled .Values.advancedFabric.dns.enabled }}
+{{- if .Values.advancedFabric.dns.enabled }}
 apiVersion: v1
 kind: ServiceAccount
-metadata: {name: advanced-fabric-dns, namespace: kube-system}
+metadata: {name: advanced-fabric-dns, namespace: {{ .Values.advancedFabric.dns.namespace }}}
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   # Keep rollback to pre-0.11 releases functional during the migration window.
   name: advanced-fabric-doh
-  namespace: kube-system
+  namespace: {{ .Values.advancedFabric.dns.namespace }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -24,31 +24,33 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata: {name: advanced-fabric-dns}
-subjects: [{kind: ServiceAccount, name: advanced-fabric-dns, namespace: kube-system}]
+subjects: [{kind: ServiceAccount, name: advanced-fabric-dns, namespace: {{ .Values.advancedFabric.dns.namespace }}}]
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: advanced-fabric-dns}
 ---
+{{- if .Values.advancedFabric.dns.certificate.create }}
 apiVersion: cert-manager.io/v1
 kind: Issuer
-metadata: {name: advanced-fabric-dns-selfsigned, namespace: kube-system}
+metadata: {name: advanced-fabric-dns-selfsigned, namespace: {{ .Values.advancedFabric.dns.namespace }}}
 spec: {selfSigned: {}}
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
-metadata: {name: advanced-fabric-dns, namespace: kube-system}
+metadata: {name: advanced-fabric-dns, namespace: {{ .Values.advancedFabric.dns.namespace }}}
 spec:
   secretName: {{ .Values.advancedFabric.dns.doh.caSecretName }}
   duration: 2160h
   renewBefore: 360h
   privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
   dnsNames:
-    - {{ .Values.advancedFabric.dns.doh.serviceName }}.kube-system.svc
-    - {{ .Values.advancedFabric.dns.doh.serviceName }}.kube-system.svc.{{ .Values.advancedFabric.dns.clusterDomain }}
+    - {{ .Values.advancedFabric.dns.doh.serviceName }}.{{ .Values.advancedFabric.dns.namespace }}.svc
+    - {{ .Values.advancedFabric.dns.doh.serviceName }}.{{ .Values.advancedFabric.dns.namespace }}.svc.{{ .Values.advancedFabric.dns.clusterDomain }}
   ipAddresses: [{{ .Values.advancedFabric.dns.service.clusterIP | quote }}]
   issuerRef: {name: advanced-fabric-dns-selfsigned, kind: Issuer}
 ---
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
-metadata: {name: advanced-fabric-dns, namespace: kube-system}
+metadata: {name: advanced-fabric-dns, namespace: {{ .Values.advancedFabric.dns.namespace }}}
 data:
   dns_server.py: |
 {{ .Files.Get "files/dns_server.py" | indent 4 }}
@@ -62,7 +64,7 @@ kind: Deployment
 metadata:
   # Keep the v0.9 workload identity for an endpoint-preserving in-place rollout.
   name: advanced-fabric-doh
-  namespace: kube-system
+  namespace: {{ .Values.advancedFabric.dns.namespace }}
   labels: {app.kubernetes.io/name: advanced-fabric-doh, app.kubernetes.io/component: authoritative-dns, app.kubernetes.io/part-of: advanced-fabric}
 spec:
   replicas: {{ .Values.advancedFabric.dns.replicas }}
@@ -124,7 +126,7 @@ spec:
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
-metadata: {name: advanced-fabric-dns, namespace: kube-system}
+metadata: {name: advanced-fabric-dns, namespace: {{ .Values.advancedFabric.dns.namespace }}}
 spec:
   minAvailable: {{ .Values.advancedFabric.dns.pdbMinAvailable }}
   selector: {matchLabels: {app.kubernetes.io/name: advanced-fabric-doh}}
@@ -133,7 +135,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: {{ .Values.advancedFabric.dns.service.name }}
-  namespace: kube-system
+  namespace: {{ .Values.advancedFabric.dns.namespace }}
   labels: {app.kubernetes.io/name: advanced-fabric-dns, app.kubernetes.io/part-of: advanced-fabric}
 spec:
   clusterIP: {{ .Values.advancedFabric.dns.service.clusterIP }}
@@ -146,7 +148,7 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: {{ .Values.advancedFabric.dns.doh.serviceName }}, namespace: kube-system}
+metadata: {name: {{ .Values.advancedFabric.dns.doh.serviceName }}, namespace: {{ .Values.advancedFabric.dns.namespace }}}
 spec:
   selector: {app.kubernetes.io/name: advanced-fabric-doh}
   ports: [{name: https, port: 443, targetPort: doh, protocol: TCP}]
@@ -155,7 +157,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: advanced-fabric-dns-health-check
-  namespace: kube-system
+  namespace: {{ .Values.advancedFabric.dns.namespace }}
   annotations: {"helm.sh/hook": test, "helm.sh/hook-delete-policy": "before-hook-creation,hook-succeeded"}
 spec:
   restartPolicy: Never
