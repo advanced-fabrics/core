@@ -1,0 +1,59 @@
+# Candidate adapter permissions. Replace names/namespaces with reviewed product targets.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fabric-product-api
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fabric-product-api
+  namespace: fabric-product-api
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: fabric-product-api-instance
+rules:
+  - apiGroups: [networking.advfab.org]
+    resources: [advancedfabrics]
+    resourceNames: [fabric-instance]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: fabric-product-api-instance
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: fabric-product-api-instance
+subjects:
+  - kind: ServiceAccount
+    name: fabric-product-api
+    namespace: fabric-product-api
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: fabric-product-api-observation
+  namespace: advanced-fabric
+rules:
+  - apiGroups: ['']
+    resources: [services/proxy]
+    resourceNames: [advanced-fabric-observation-api, 'advanced-fabric-observation-api:8080']
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: fabric-product-api-observation
+  namespace: advanced-fabric
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: fabric-product-api-observation
+subjects:
+  - kind: ServiceAccount
+    name: fabric-product-api
+    namespace: fabric-product-api
