@@ -235,6 +235,7 @@ spec:
       priorityClassName: system-node-critical
       tolerations: [{operator: Exists}]
       containers:
+{{- if .Values.advancedFabric.serviceTrafficWindow.enabled }}
         - name: service-traffic-window
           image: quay.io/cilium/cilium-ci:latest@sha256:19ff540fa2927047d4935d5c1b173818225cc288c20a55d0bdb8748ea8adbb26
           imagePullPolicy: IfNotPresent
@@ -251,6 +252,7 @@ spec:
             - {name: runtime, mountPath: /runtime, readOnly: true}
             - {name: host, mountPath: /host, readOnly: true}
             - {name: status, mountPath: /status}
+{{- end }}
         - name: agent
           image: quay.io/cilium/cilium-ci:latest@sha256:19ff540fa2927047d4935d5c1b173818225cc288c20a55d0bdb8748ea8adbb26
           imagePullPolicy: IfNotPresent
@@ -276,6 +278,7 @@ spec:
           volumeMounts:
             - {name: runtime, mountPath: /runtime, readOnly: true}
             - {name: status, mountPath: /status, readOnly: true}
+{{- if .Values.advancedFabric.nodeMeasurement.enabled }}
         - name: node-measurement
           image: python:3.13-alpine@sha256:540c7d91f98ff6880174c40e99067bf5941eb54d818a7a5e094d188b196a934d
           command: [python3, /runtime/node-measurement.py]
@@ -295,6 +298,7 @@ spec:
             - {name: status, mountPath: /status}
 {{- if .Values.advancedFabric.networkQuality.enabled }}
             - {name: network-quality-metrics, mountPath: /metrics}
+{{- end }}
 {{- end }}
 {{- if .Values.advancedFabric.networkQuality.enabled }}
         - name: host-conformance
