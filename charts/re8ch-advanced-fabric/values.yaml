@@ -96,6 +96,11 @@ advancedFabric:
       exclusions: []
   dns:
     enabled: false
+    namespace: kube-system
+    # Explicit evaluation mode; this does not provide DNS high availability.
+    singleNode: false
+    # Disable when the customer provisions doh.caSecretName independently.
+    certificate: {create: true}
     image: python:3.13-alpine@sha256:540c7d91f98ff6880174c40e99067bf5941eb54d818a7a5e094d188b196a934d
     replicas: 3
     pdbMinAvailable: 2
@@ -114,9 +119,12 @@ advancedFabric:
     migration: {phase: shadow}
   # Chart-only collector resources, not an AdvancedFabric routing policy.
   serviceTrafficWindow:
+    enabled: true
     resources:
       requests: {cpu: 100m, memory: 128Mi}
       limits: {cpu: "2", memory: 1Gi}
+  nodeMeasurement:
+    enabled: true
   networkQuality:
     tlsTargets: []
     amongTlsTargets: []

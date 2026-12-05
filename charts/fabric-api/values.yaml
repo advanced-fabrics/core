@@ -1,0 +1,34 @@
+{
+  "enabled": true,
+  "image": {
+    "repository": "ghcr.io/pillars-infra/advanced-fabrics-core-api",
+    "digest": "",
+    "pullPolicy": "IfNotPresent"
+  },
+  "auth": {
+    "existingSecret": "",
+    "key": "token"
+  },
+  "tls": {
+    "existingSecret": ""
+  },
+  "service": {
+    "type": "ClusterIP",
+    "port": 8443,
+    "nodePort": null
+  },
+  "target": {
+    "instance": "advanced-fabric",
+    "observationService": "advanced-fabric-observation-api"
+  },
+  "resources": {
+    "requests": {
+      "cpu": "25m",
+      "memory": "48Mi"
+    },
+    "limits": {
+      "cpu": "500m",
+      "memory": "128Mi"
+    }
+  }
+}

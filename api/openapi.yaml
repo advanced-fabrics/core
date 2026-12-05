@@ -5,8 +5,8 @@ info:
   description: Independent observe-only product API. No route writes. API ACK is separate
     from controller consumption and consumer verification.
 servers:
-- url: http://127.0.0.1:17881
-  description: Isolated validation only; externally deployed endpoints require HTTPS
+- url: /
+  description: Current API origin; non-loopback listeners require native HTTPS
 security:
 - bearerAuth: []
 paths:
