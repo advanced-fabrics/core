@@ -68,3 +68,11 @@ symlink to the installed `fabricctl` script. New offline packages should vendor
 `cli/fabricctl.py` as `fabricctl`; the compatibility wrapper is not a standalone
 implementation to distribute on its own. No route, peer trust or guarded-apply
 operation is added by the rename.
+
+The primary runtime is the Rust single binary in `cli/rust`; see its build and
+platform contract in [the native CLI guide](../cli/rust/README.md). Python scripts
+remain reference/acceptance tools. `kubectl` is still required.
+
+Install the same reviewed Rust executable as `fabricctl` and create an `advfab`
+symlink beside it. Both names execute the same implementation. The Python
+compatibility wrapper is a reference for source-script installations.
