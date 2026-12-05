@@ -5,7 +5,7 @@ import types
 import unittest
 from unittest.mock import patch
 
-spec = importlib.util.spec_from_file_location('advfab_cli', Path(__file__).resolve().parents[1] / 'cli/advfab.py')
+spec = importlib.util.spec_from_file_location('advfab_cli', Path(__file__).resolve().parents[1] / 'cli/fabricctl.py')
 cli = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cli)
 
