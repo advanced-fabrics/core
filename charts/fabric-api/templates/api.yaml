@@ -1,10 +1,16 @@
 {{- if .Values.enabled }}
 {{- $name := printf "%s-fabric-api" .Release.Name | trunc 63 | trimSuffix "-" }}
+{{- $sa := default $name .Values.serviceAccount.name }}
+{{- if not .Values.serviceAccount.create }}
+{{- $sa = required "serviceAccount.name is required for an externally owned identity" .Values.serviceAccount.name }}
+{{- end }}
+{{- if .Values.serviceAccount.create }}
 apiVersion: v1
 kind: ServiceAccount
-metadata: {name: {{ $name }}}
+metadata: {name: {{ $sa }}}
 automountServiceAccountToken: false
 ---
+{{- end }}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata: {name: {{ printf "%s-%s" .Release.Namespace $name }}}
@@ -20,7 +26,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata: {name: {{ printf "%s-%s" .Release.Namespace $name }}}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: {{ printf "%s-%s" .Release.Namespace $name }}}
-subjects: [{kind: ServiceAccount, name: {{ $name }}, namespace: {{ .Release.Namespace }}}]
+subjects: [{kind: ServiceAccount, name: {{ $sa }}, namespace: {{ .Release.Namespace }}}]
 
 ---
 # Source: fabric-api/templates/api.yaml
@@ -39,7 +45,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata: {name: {{ $name }}, namespace: {{ .Release.Namespace }}}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ $name }}}
-subjects: [{kind: ServiceAccount, name: {{ $name }}, namespace: {{ .Release.Namespace }}}]
+subjects: [{kind: ServiceAccount, name: {{ $sa }}, namespace: {{ .Release.Namespace }}}]
 
 ---
 # Source: fabric-api/templates/api.yaml
@@ -57,12 +63,16 @@ kind: Deployment
 metadata: {name: {{ $name }}}
 spec:
   replicas: 1
+  strategy: {type: Recreate, rollingUpdate: null}
   selector: {matchLabels: {app.kubernetes.io/name: {{ $name }}}}
   template:
     metadata: {labels: {app.kubernetes.io/name: {{ $name }}}}
     spec:
-      serviceAccountName: {{ $name }}
+      serviceAccountName: {{ $sa }}
       automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{ . | toJson }}
+      {{- end }}
       securityContext: {runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, fsGroup: 65532, seccompProfile: {type: RuntimeDefault}}
       containers:
         - name: api

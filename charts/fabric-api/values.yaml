@@ -30,5 +30,10 @@
       "cpu": "500m",
       "memory": "128Mi"
     }
-  }
+  },
+  "serviceAccount": {
+    "create": true,
+    "name": ""
+  },
+  "imagePullSecrets": []
 }
