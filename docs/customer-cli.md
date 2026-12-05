@@ -1,6 +1,6 @@
-# AdvFab owner CLI
+# fabricctl: AdvFab owner operations
 
-Install the reviewed Python 3 script `cli/advfab.py` as `advfab` beside an
+Install the reviewed Python 3 script `cli/fabricctl.py` as `fabricctl` beside an
 installed `kubectl`. It uses the owner's explicit Kubernetes identity and the
 supported Observation API through the authenticated Kubernetes Service proxy.
 It needs neither service-backend nor a public Observation API port. The owner
@@ -8,11 +8,11 @@ must already have `get` access to the Kubernetes fingerprint Service and
 `services/proxy` for the selected API. The CLI creates no access grant.
 
 ```sh
-advfab --kubeconfig owner.yaml --context customer --namespace advanced-fabric status
-advfab --kubeconfig owner.yaml --context customer --namespace advanced-fabric subjects
-advfab --kubeconfig owner.yaml --context customer --namespace advanced-fabric \
+fabricctl --kubeconfig owner.yaml --context customer --namespace advanced-fabric status
+fabricctl --kubeconfig owner.yaml --context customer --namespace advanced-fabric subjects
+fabricctl --kubeconfig owner.yaml --context customer --namespace advanced-fabric \
   --receipt snapshot.json snapshot Node worker
-advfab --kubeconfig owner.yaml --context customer --namespace advanced-fabric \
+fabricctl --kubeconfig owner.yaml --context customer --namespace advanced-fabric \
   snapshot Service web --subject-namespace apps
 ```
 
@@ -24,9 +24,9 @@ An absent subject, missing permission or unavailable API exits nonzero.
 Evidence freshness is an owner-operated daily setting:
 
 ```sh
-advfab --kubeconfig owner.yaml --context customer --namespace advanced-fabric \
+fabricctl --kubeconfig owner.yaml --context customer --namespace advanced-fabric \
   --receipt preview.json validity advanced-fabric --seconds 180
-advfab --kubeconfig owner.yaml --context customer --namespace advanced-fabric \
+fabricctl --kubeconfig owner.yaml --context customer --namespace advanced-fabric \
   --receipt applied.json validity advanced-fabric --seconds 180 --apply \
   --expected-cluster-uid '<preview clusterUID>' \
   --expected-instance-uid '<preview instanceUID>'
@@ -58,3 +58,13 @@ Resource names and namespaces are validated as Kubernetes DNS names before any
 subprocess runs. Option-like names and path traversal are rejected; explicit
 kubeconfig/context values use equals-form kubectl flags to preserve their value
 boundaries. Numeric-leading Service labels are passed to server validation.
+
+
+The primary executable is `fabricctl`; the product remains Advanced Fabric.
+`cli/advfab.py` is a compatibility entry that invokes the same implementation,
+with the same flags, exit codes, customer identity, namespace checks, UID fences
+and observe-only limits. Install it beside `fabricctl`, or create an `advfab`
+symlink to the installed `fabricctl` script. New offline packages should vendor
+`cli/fabricctl.py` as `fabricctl`; the compatibility wrapper is not a standalone
+implementation to distribute on its own. No route, peer trust or guarded-apply
+operation is added by the rename.
