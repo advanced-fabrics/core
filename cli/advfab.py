@@ -5,6 +5,8 @@ import importlib.util
 from pathlib import Path
 import sys
 
+__network_product_delegate__ = 'fabricctl'
+
 _directory = Path(__file__).resolve().parent
 _source = next((p for p in (_directory / 'fabricctl.py', _directory / 'fabricctl') if p.is_file()), None)
 if _source is None:
