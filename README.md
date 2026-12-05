@@ -130,3 +130,17 @@ checks, and review. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Apache-2.0. Advanced Fabrics is not a CNCF project and does not claim CNCF
 endorsement.
+
+## Independent API and artifacts
+
+[Released native API, CLI and Helm charts](https://github.com/pillars-infra/advanced-fabrics-core/releases/tag/api-v0.1.0-candidate.1) · [OpenAPI JSON](https://github.com/pillars-infra/advanced-fabrics-core/releases/download/api-v0.1.0-candidate.1/openapi.json)
+
+![Artifact/schema/source checks](https://github.com/pillars-infra/advanced-fabrics-core/actions/workflows/component-health.yml/badge.svg)
+
+This workflow badge covers scoped artifact integrity, document and source behavior
+checks; it is not a deployed API availability badge. See
+[delivery/status/README.md](delivery/status/README.md) and the run's JSON for exact
+source, dates and coverage. Customer live API configuration is optional and absent
+configuration remains unknown; Artifact Hub/OCI availability is a separate check.
+Scalar documentation is embedded at the running API's /docs, not a claimed hosted
+public playground. Network integration consumes these immutable owner artifacts.
