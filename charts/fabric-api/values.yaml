@@ -35,5 +35,8 @@
     "create": true,
     "name": ""
   },
-  "imagePullSecrets": []
+  "imagePullSecrets": [],
+  "access": {
+    "readOnly": false
+  }
 }

@@ -141,6 +141,18 @@
           }
         }
       }
+    },
+    "access": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "readOnly": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "readOnly"
+      ]
     }
   },
   "$schema": "http://json-schema.org/draft-07/schema#",
