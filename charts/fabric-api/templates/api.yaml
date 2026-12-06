@@ -18,7 +18,7 @@ rules:
   - apiGroups: [networking.advfab.org]
     resources: [advancedfabrics]
     resourceNames: [{{ .Values.target.instance | quote }}]
-    verbs: [get, patch]
+    verbs: [get{{ if not .Values.access.readOnly }}, patch{{ end }}]
 
 ---
 # Source: fabric-api/templates/api.yaml
@@ -87,6 +87,7 @@ spec:
             - {name: PRODUCT_TLS_CERT_FILE, value: "/tls/tls.crt"}
             - {name: PRODUCT_TLS_KEY_FILE, value: "/tls/tls.key"}
             - {name: PRODUCT_NAMESPACE, value: '{{ .Release.Namespace }}'}
+            - {name: PRODUCT_READ_ONLY, value: {{ .Values.access.readOnly | quote }}}
             - {name: PRODUCT_INSTANCE, value: '{{ .Values.target.instance }}'}
             - {name: PRODUCT_OBSERVATION_SERVICE, value: '{{ .Values.target.observationService }}'}
           ports: [{name: https, containerPort: 8443}]

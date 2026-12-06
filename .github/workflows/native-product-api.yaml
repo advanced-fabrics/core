@@ -20,6 +20,8 @@ jobs:
           cargo +1.93.1 fmt --check
           cargo +1.93.1 test --locked
           cargo +1.93.1 build --locked
+      - name: Prove explicit read-only active access through native HTTPS
+        run: python3 api-service/tests/readonly_http.py
       - name: Check source contract, offline assets and OpenAPI document
         run: |
           python3 -m venv "$RUNNER_TEMP/product-contract-env"

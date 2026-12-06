@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Pillars Fabric Product API
   version: 0.1.0-candidate
-  description: Independent observe-only product API. No route writes. API ACK is separate
+  description: Independent product API with explicit read-only access to existing guarded fabrics. No route writes. API ACK is separate
     from controller consumption and consumer verification.
 servers:
 - url: /
@@ -166,6 +166,7 @@ paths:
   /v1/plans:
     post:
       summary: Create plan
+      description: Returns 403 when explicit API read-only mode is enabled.
       operationId: create_plan
       x-implementation-status: implemented
       responses:
@@ -186,6 +187,7 @@ paths:
                 planDigest: $response.body#/planDigest
         '400': *id001
         '401': *id001
+        '403': *id001
         '404': *id001
         '409': *id001
         '410': *id001
@@ -203,6 +205,7 @@ paths:
   /v1/operations:
     post:
       summary: Execute plan
+      description: Returns 403 when explicit API read-only mode is enabled.
       operationId: execute_plan
       x-implementation-status: implemented
       responses:
@@ -214,6 +217,7 @@ paths:
                 $ref: '#/components/schemas/Operation'
         '400': *id001
         '401': *id001
+        '403': *id001
         '404': *id001
         '409': *id001
         '410': *id001
@@ -335,7 +339,10 @@ components:
         apiVersion:
           const: v1
         mode:
-          const: observe-only
+          enum: [observe-only, guarded-apply]
+        readOnly:
+          type: boolean
+          description: Explicitly disables all plan and execute operations.
         data:
           type: object
           description: Existing product Observation API domain response; no Kubernetes
@@ -371,7 +378,10 @@ components:
         product:
           const: fabric
         mode:
-          const: observe-only
+          enum: [observe-only, guarded-apply]
+        readOnly:
+          type: boolean
+          description: Explicitly disables all plan and execute operations.
         target:
           $ref: '#/components/schemas/Target'
         freshnessSeconds:

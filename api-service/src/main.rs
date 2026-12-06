@@ -38,6 +38,7 @@ struct App {
     instance: String,
     namespace: String,
     service: String,
+    read_only: bool,
     plans: Mutex<HashMap<String, Value>>,
     plan_cache_bytes: usize,
     plan_ttl_seconds: u64,
@@ -148,12 +149,7 @@ impl App {
         let v = self
             .kube(reqwest::Method::GET, &self.target_path(), None)
             .await?;
-        if v["spec"]["mode"] != "observe-only" || v["spec"]["applyEnabled"] == true {
-            return Err(fail(
-                409,
-                "only observe-only instances with applyEnabled=false are supported",
-            ));
-        }
+        validate_instance_access(&v, self.read_only)?;
         Ok(v)
     }
     async fn observe(&self, path: &str) -> Result<Value> {
@@ -167,6 +163,26 @@ impl App {
         )
         .await
     }
+}
+fn validate_instance_access(value: &Value, read_only: bool) -> Result<()> {
+    if read_only
+        && ["observe-only", "guarded-apply"].contains(&value["spec"]["mode"].as_str().unwrap_or(""))
+    {
+        return Ok(());
+    }
+    if value["spec"]["mode"] != "observe-only" || value["spec"]["applyEnabled"] == true {
+        return Err(fail(
+            409,
+            "only observe-only instances with applyEnabled=false are supported",
+        ));
+    }
+    Ok(())
+}
+fn require_mutation(read_only: bool) -> Result<()> {
+    if read_only {
+        return Err(fail(403, "API is configured read-only"));
+    }
+    Ok(())
 }
 async fn authenticate(State(app): State<Arc<App>>, request: Request, next: Next) -> Response {
     let expected = std::fs::read_to_string(&app.auth_file).unwrap_or_default();
@@ -190,7 +206,7 @@ async fn status(State(app): State<Arc<App>>) -> Result<Json<Value>> {
     let current = app.current().await?;
     let health = app.observe("/healthz").await?;
     Ok(Json(
-        json!({"apiVersion":"v1","product":"fabric","mode":"observe-only","target":{"id":app.instance,"uid":current["metadata"]["uid"],"revision":current["metadata"]["resourceVersion"]},"freshnessSeconds":current["spec"]["componentAPI"]["validitySeconds"],"observationReady":health["ready"]==true,"verification":{"state":"not_run","evidence":[]}}),
+        json!({"apiVersion":"v1","product":"fabric","mode":current["spec"]["mode"],"readOnly":app.read_only,"target":{"id":app.instance,"uid":current["metadata"]["uid"],"revision":current["metadata"]["resourceVersion"]},"freshnessSeconds":current["spec"]["componentAPI"]["validitySeconds"],"observationReady":health["ready"]==true,"verification":{"state":"not_run","evidence":[]}}),
     ))
 }
 async fn subjects(
@@ -205,8 +221,9 @@ async fn subjects(
         "Service" => "/api/v1/subjects?kind=Service",
         _ => return Err(fail(400, "kind must be Node or Service")),
     };
+    let current = app.current().await?;
     Ok(Json(
-        json!({"apiVersion":"v1","mode":"observe-only","data":app.observe(path).await?}),
+        json!({"apiVersion":"v1","mode":current["spec"]["mode"],"readOnly":app.read_only,"data":app.observe(path).await?}),
     ))
 }
 async fn snapshot(
@@ -233,24 +250,28 @@ async fn snapshot(
         }
         _ => return Err(fail(400, "kind must be Node or Service")),
     };
+    let current = app.current().await?;
     Ok(Json(
-        json!({"apiVersion":"v1","mode":"observe-only","data":app.observe(&path).await?}),
+        json!({"apiVersion":"v1","mode":current["spec"]["mode"],"readOnly":app.read_only,"data":app.observe(&path).await?}),
     ))
 }
 async fn relationships(State(app): State<Arc<App>>) -> Result<Json<Value>> {
+    let current = app.current().await?;
     Ok(Json(
-        json!({"apiVersion":"v1","mode":"observe-only","data":app.observe("/api/v1/relationships").await?}),
+        json!({"apiVersion":"v1","mode":current["spec"]["mode"],"readOnly":app.read_only,"data":app.observe("/api/v1/relationships").await?}),
     ))
 }
 async fn episodes(State(app): State<Arc<App>>) -> Result<Json<Value>> {
+    let current = app.current().await?;
     Ok(Json(
-        json!({"apiVersion":"v1","mode":"observe-only","data":app.observe("/api/v1/episodes").await?}),
+        json!({"apiVersion":"v1","mode":current["spec"]["mode"],"readOnly":app.read_only,"data":app.observe("/api/v1/episodes").await?}),
     ))
 }
 async fn plan(
     State(app): State<Arc<App>>,
     body: std::result::Result<Json<Value>, axum::extract::rejection::JsonRejection>,
 ) -> Result<Json<Value>> {
+    require_mutation(app.read_only)?;
     let Json(body) = body.map_err(|_| fail(400, "valid JSON body required"))?;
     keys(&body, &["action", "target", "parameters"])?;
     if field(&body, "action")? != "freshness.set" || field(&body, "target")? != app.instance {
@@ -330,6 +351,7 @@ async fn execute(
     headers: HeaderMap,
     body: std::result::Result<Json<Value>, axum::extract::rejection::JsonRejection>,
 ) -> Result<Response> {
+    require_mutation(app.read_only)?;
     let Json(body) = body.map_err(|_| fail(400, "valid JSON body required"))?;
     keys(&body, &["planID", "planDigest"])?;
     let id = field(&body, "planID")?;
@@ -476,6 +498,11 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         instance,
         namespace,
         service,
+        read_only: match env::var("PRODUCT_READ_ONLY").as_deref() {
+            Ok("true") => true,
+            Ok("false") | Err(_) => false,
+            _ => return Err("PRODUCT_READ_ONLY must be true or false".into()),
+        },
         plans: Mutex::new(HashMap::new()),
         plan_cache_bytes: env::var("PRODUCT_PLAN_CACHE_BYTES")
             .unwrap_or("8388608".into())
@@ -517,6 +544,17 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn read_only_accepts_active_without_changing_default_boundary() {
+        let active = json!({"spec":{"mode":"guarded-apply","applyEnabled":true}});
+        assert!(validate_instance_access(&active, true).is_ok());
+        assert!(validate_instance_access(&active, false).is_err());
+        let observe = json!({"spec":{"mode":"observe-only","applyEnabled":false}});
+        assert!(validate_instance_access(&observe, false).is_ok());
+        assert!(validate_instance_access(&json!({"spec":{"mode":"unknown"}}), true).is_err());
+        assert!(require_mutation(true).is_err());
+        assert!(require_mutation(false).is_ok());
+    }
     #[test]
     fn copied_ledger_target_guard() {
         let record = json!({"targetUID":"old"});
